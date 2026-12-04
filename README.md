@@ -12,8 +12,8 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 | **01** | [**CLI Chatbot**](01-cli-chatbot/)                       | Interactive terminal chatbot with conversation memory and LLM integration                  | Python, Groq API, `python-dotenv`                        | **Complete** |
 | **02** | [**Web Chatbot**](02-web-chatbot/)                       | Full-stack conversational AI with dark glassmorphic UI, streaming feedback & rich markdown | FastAPI, Next.js 16, React 19, Tailwind v4, Groq LPU, UV | **Complete** |
 | **03** | [**Data Explorer**](03-data-explorer/)                   | Exploratory data analysis, visualization, and preprocessing for ML datasets                | Pandas, NumPy, Matplotlib, Seaborn, Scikit-Learn         | **Complete** |
-| **04** | [**ML API**](04-ml-api/)                                 | Training classical machine learning models and deploying prediction endpoints              | Scikit-Learn, FastAPI, Docker                            | _Planned_    |
-| **05** | [**Micrograd**](05-micrograd/)                           | Building an autograd engine and neural network framework from scratch                      | Pure Python, Math, Backpropagation                       | _Planned_    |
+| **04** | [**ML API**](04-ml-api/)                                 | Training classical machine learning models and deploying prediction endpoints              | Scikit-Learn, FastAPI, Docker                            | **Complete** |
+| **05** | [**Micrograd**](05-micrograd/)                           | Building an autograd engine and neural network framework from scratch                      | Pure Python, Math, Backpropagation, PyTorch, Graphviz    | **Complete** |
 | **06** | [**Makemore**](06-makemore/)                             | Character-level language model implementation (Bigram, MLP, RNN, Transformer)              | PyTorch, Neural Networks                                 | _Planned_    |
 | **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Fine-tuning and deploying transformer models for NLP sentiment analysis                    | Transformers, Hugging Face, PyTorch                      | _Planned_    |
 
@@ -50,12 +50,33 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 - **Classification Modeling**: Built a `LogisticRegression` classifier detecting smoker status with $96.6\%$ accuracy, $0.92$ F1-score, and $0.94$ recall.
 - **Model Serialization**: Exported trained estimator as `insurance_model.joblib` for deployment in **Project 04 (FastAPI ML Service)**.
 
+### 05 · Micrograd from Scratch (Autograd Engine & Multi-Layer Perceptron)
+
+- **Scalar Autograd Engine (`Value`)**: Built a reverse-mode automatic differentiation engine from first principles. Implemented forward and backward passes for arithmetic operations (`+`, `-`, `*`, `/`, `**`), exponential (`exp`), natural logarithm (`log`), and activation functions ($\tanh$).
+- **Dynamic DAG Graph & Topological Sorting**: Implemented recursive graph tracing (`_prev`, `_op`) and topological sorting to traverse nodes in reverse dependency order, automatically propagating gradients via the calculus chain rule.
+- **Graphviz Computation Graph Visualization**: Built an interactive visualizer displaying each node's label, forward value (`data`), gradient (`grad`), and generating operation (`_op`).
+- **Mathematical Parity with PyTorch**: Benchmarked `micrograd` against `torch.Tensor` using float64 precision (`.double()`), verifying identical forward values ($0.7071$) and analytical gradients across inputs, weights, and biases.
+- **Neural Network Architecture from Scratch**: Built modular object-oriented building blocks:
+  - `Neuron`: $nin$ random weights, $1$ bias, and $\tanh$ activation ($\text{act} = \tanh(\mathbf{w} \cdot \mathbf{x} + b)$).
+  - `Layer`: $nout$ parallel neurons receiving identical input vectors.
+  - `MLP`: Multi-layer perceptron chaining layer outputs sequentially ($3 \to 4 \to 4 \to 1$, 41 total parameters).
+- **Loss Formulation & 4-Step Training Loop**:
+  - Formulated Mean Squared Error (MSE) loss: $\text{Loss} = \sum (y_{\text{out}} - y_{\text{gt}})^2$.
+  - Built the end-to-end optimization pipeline: **Forward Pass** $\to$ **Zero Gradients (`p.grad = 0.0`)** $\to$ **Backward Pass (`loss.backward()`)** $\to$ **Parameter Update (`p.data -= lr * p.grad`)**.
+  - Trained the network on a binary classification dataset: loss converged from **$3.9625 \to 0.0364$** (99% error reduction) within 20 iterations, driving predictions to match target labels ($[+1, -1, -1, +1]$).
+- **Guided Exercises (`micrograd_exercises.ipynb`)**: Verified analytical vs. forward/symmetric finite-difference gradients, extended `Value` with `.log()` for multi-class **Softmax + Negative Log Likelihood (NLL)** loss, and confirmed exact gradient parity against PyTorch (`torch.softmax(..., dim=0)`).
+- **Key Engineering & Mathematical Insights**:
+  - _Gradient Descent vs. Ascent_: Verified that subtracting the gradient descends downhill toward minimum loss, whereas adding the gradient causes catastrophic loss explosion.
+  - _Additive Gradient Accumulation_: Understood why explicit zero-grad is mandatory before every backward pass to prevent gradient accumulation across iterations.
+  - _Asymptotic $\tanh$ Behavior_: Recognized that $\tanh$ asymptotically reaches $\pm 1$ only at $\pm \infty$; thus, outputs like $\pm 0.92$ represent optimal convergence.
+  - _Reflected Dunder Methods_: Implemented `__radd__` and `__rmul__` so custom scalar objects smoothly interoperate with native Python numerics and built-ins like `sum()`.
+
 ---
 
 ## 🛠️ Repository Tech Stack
 
 - **Languages**: Python 3.11+, TypeScript, JavaScript
-- **Data Science & ML**: Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Jupyter / IPyKernel
+- **Data Science & ML**: PyTorch, Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Graphviz, Jupyter / IPyKernel
 - **Frameworks & Libraries**: FastAPI, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
 - **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine)
 - **Package & Project Managers**: `uv` (Python), `pnpm` (Node.js)
@@ -104,6 +125,15 @@ cd 03-data-explorer
 uv sync
 uv run python -m ipykernel install --user --name=03-data-explorer --display-name "Python (03-data-explorer)"
 # Open data_explorer.ipynb in your editor and select the "Python (03-data-explorer)" kernel
+```
+
+### Running the Micrograd Notebook (`05-micrograd`)
+
+```bash
+cd 05-micrograd
+uv sync
+uv run python -m ipykernel install --user --name 05-micrograd --display-name "Python (05-micrograd - 3.11)"
+# Open micrograd.ipynb in your editor and select the "Python (05-micrograd - 3.11)" kernel
 ```
 
 ---
