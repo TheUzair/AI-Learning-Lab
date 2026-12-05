@@ -14,7 +14,7 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 | **03** | [**Data Explorer**](03-data-explorer/)                   | Exploratory data analysis, visualization, and preprocessing for ML datasets                | Pandas, NumPy, Matplotlib, Seaborn, Scikit-Learn         | **Complete** |
 | **04** | [**ML API**](04-ml-api/)                                 | Training classical machine learning models and deploying prediction endpoints              | Scikit-Learn, FastAPI, Docker                            | **Complete** |
 | **05** | [**Micrograd**](05-micrograd/)                           | Building an autograd engine and neural network framework from scratch                      | Pure Python, Math, Backpropagation, PyTorch, Graphviz    | **Complete** |
-| **06** | [**Makemore**](06-makemore/)                             | Character-level language model implementation (Bigram, MLP, RNN, Transformer)              | PyTorch, Neural Networks                                 | _Planned_    |
+| **06** | [**Makemore**](06-makemore/)                             | Character-level bigram language model (count-based & differentiable neural network)        | PyTorch, Neural Networks, Matplotlib, NumPy              | **Complete** |
 | **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Fine-tuning and deploying transformer models for NLP sentiment analysis                    | Transformers, Hugging Face, PyTorch                      | _Planned_    |
 
 ---
@@ -70,6 +70,18 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
   - _Additive Gradient Accumulation_: Understood why explicit zero-grad is mandatory before every backward pass to prevent gradient accumulation across iterations.
   - _Asymptotic $\tanh$ Behavior_: Recognized that $\tanh$ asymptotically reaches $\pm 1$ only at $\pm \infty$; thus, outputs like $\pm 0.92$ represent optimal convergence.
   - _Reflected Dunder Methods_: Implemented `__radd__` and `__rmul__` so custom scalar objects smoothly interoperate with native Python numerics and built-ins like `sum()`.
+
+### 06 · Makemore (Character-Level Bigram Language Model)
+
+- **Dataset & Vocabulary Pipeline (`names.txt`)**: Processed `32,033` names (`228,146` bigram pairs) using a `27`-token vocabulary (`'.'` boundary token at index `0` and `'a'`–`'z'` at `1`–`26`) with bidirectional `stoi`/`itos` mappings.
+- **Statistical Count-Based Bigram Model**: Built a $27 \times 27$ bigram frequency tensor `N`, rendered a full character-pair heatmap with `matplotlib`, applied add-1 smoothing (`N + 1`), and normalized rows into conditional probabilities (`P /= P.sum(1, keepdim=True)`), achieving an average Negative Log Likelihood (NLL) of **`2.4546`**.
+- **Differentiable Single-Layer Neural Network**: Implemented the bigram model as a single linear layer (`xenc = F.one_hot(xs, 27).float()`, `logits = xenc @ W` with `W` shaped $27 \times 27$), manual Softmax (`logits.exp()` + row normalization), and vectorized NLL loss with L2 regularization (`0.01 * (W**2).mean()`).
+- **Gradient Descent Optimization & Parity**: Trained `W` over 100 steps (`lr=50`) using PyTorch autograd (`W.grad = None`, `loss.backward()`), converging loss from **`3.7686` $\to$ `2.4901`** and matching the statistical count model's probability table.
+- **Deterministic Autoregressive Sampling**: Generated new names character-by-character using `torch.Generator().manual_seed(2147483647)` and `torch.multinomial(...)`, producing nearly identical outputs across both models (`cexze.`, `konimittain.`, `llayn.`, `ka.`).
+- **Key Engineering & Mathematical Insights**:
+  - _One-Hot Matrix Multiplication as Table Lookup_: Verified `(xenc @ W)` selects the row of `W` corresponding to the active character index.
+  - _Broadcasting & `keepdim=True`_: Confirmed preserving rank `[27, 1]` during `sum(1, keepdim=True)` is required to normalize rows rather than columns.
+  - _Smoothing & Regularization Equivalence_: Connected `(N + 1)` additive smoothing in count tables to L2 weight decay (`W**2`) in Softmax log-linear models.
 
 ---
 
@@ -134,6 +146,15 @@ cd 05-micrograd
 uv sync
 uv run python -m ipykernel install --user --name 05-micrograd --display-name "Python (05-micrograd - 3.11)"
 # Open micrograd.ipynb in your editor and select the "Python (05-micrograd - 3.11)" kernel
+```
+
+### Running the Makemore Notebook (`06-makemore`)
+
+```bash
+cd 06-makemore
+uv sync
+uv run python -m ipykernel install --user --name 06-makemore --display-name "Python (06-makemore - 3.11)"
+# Open makemore.ipynb in your editor and select the "Python (06-makemore - 3.11)" kernel
 ```
 
 ---
