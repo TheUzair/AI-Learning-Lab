@@ -6,6 +6,9 @@ __pycache__/
 .venv/
 venv/
 
+# Gradio cache
+.gradio/
+
 # Environment files
 .env
 .env.local

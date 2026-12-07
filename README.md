@@ -15,7 +15,7 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 | **04** | [**ML API**](04-ml-api/)                                 | Training classical machine learning models and deploying prediction endpoints              | Scikit-Learn, FastAPI, Docker                            | **Complete** |
 | **05** | [**Micrograd**](05-micrograd/)                           | Building an autograd engine and neural network framework from scratch                      | Pure Python, Math, Backpropagation, PyTorch, Graphviz    | **Complete** |
 | **06** | [**Makemore**](06-makemore/)                             | Character-level bigram language model (count-based & differentiable neural network)        | PyTorch, Neural Networks, Matplotlib, NumPy              | **Complete** |
-| **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Fine-tuning and deploying transformer models for NLP sentiment analysis                    | Transformers, Hugging Face, PyTorch                      | _Planned_    |
+| **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Gradio sentiment analyzer using DistilBERT (batch tokenization, padding, truncation, softmax) for HF Spaces | Transformers, Gradio, PyTorch, HF Spaces, UV             | _In Progress_ |
 
 ---
 
@@ -83,14 +83,22 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
   - _Broadcasting & `keepdim=True`_: Confirmed preserving rank `[27, 1]` during `sum(1, keepdim=True)` is required to normalize rows rather than columns.
   - _Smoothing & Regularization Equivalence_: Connected `(N + 1)` additive smoothing in count tables to L2 weight decay (`W**2`) in Softmax log-linear models.
 
+### 07 · Hugging Face Sentiment Analyzer (DistilBERT + Gradio)
+
+- **Pretrained Transformer Inference (`app.py`)**: Built an end-to-end sentiment analysis app using `distilbert/distilbert-base-uncased-finetuned-sst-2-english` via `AutoTokenizer` and `AutoModelForSequenceClassification` in `model.eval()` mode.
+- **Multi-Sentence Batching, Padding & Truncation**: Splits newline-separated inputs into a single batch with `padding=True`, `truncation=True`, `max_length=512`, and `return_tensors="pt"`, tracking real token counts (`attention_mask.sum()`) vs. `padded_seq_length`.
+- **Logits & Softmax Post-Processing**: Runs forward passes inside `with torch.no_grad():`, normalizes class scores with `torch.softmax(logits, dim=-1)`, and maps indices back to `NEGATIVE`/`POSITIVE` labels via `model.config.id2label`.
+- **Gradio UI & HF Modality Reference (`pipelines.py`)**: Wrapped the inference function in `gr.Interface` (`gr.Textbox` $\to$ `gr.JSON`) with single-line and multi-line batch examples, and documented Transformer families and HF `pipeline()` modalities in `pipelines.py`.
+- **Hugging Face Spaces Upload**: Configured [`07-hf-sentiment/README.md`](07-hf-sentiment/README.md) (`sdk: gradio`, `sdk_version: 6.33.0`, `python_version: "3.11"`) and uploaded `app.py`, `requirements.txt`, and `README.md` to [`TheUzair9/Sentiment-Analyzer`](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer) _(Space runtime currently `PAUSED` due to HF account `cpu-basic limit=0` quota)_.
+
 ---
 
 ## 🛠️ Repository Tech Stack
 
 - **Languages**: Python 3.11+, TypeScript, JavaScript
-- **Data Science & ML**: PyTorch, Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Graphviz, Jupyter / IPyKernel
-- **Frameworks & Libraries**: FastAPI, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
-- **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine)
+- **Data Science & ML**: PyTorch, Hugging Face `transformers`, Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Graphviz, Jupyter / IPyKernel
+- **Frameworks & Libraries**: FastAPI, Gradio, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
+- **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine), Hugging Face Hub / Spaces
 - **Package & Project Managers**: `uv` (Python), `pnpm` (Node.js)
 - **Styling & Markdown**: Tailwind CSS, PostCSS, `react-markdown`, `remark-gfm`
 - **Version Control & CI/CD**: Git, GitHub
@@ -155,6 +163,15 @@ cd 06-makemore
 uv sync
 uv run python -m ipykernel install --user --name 06-makemore --display-name "Python (06-makemore - 3.11)"
 # Open makemore.ipynb in your editor and select the "Python (06-makemore - 3.11)" kernel
+```
+
+### Running the Hugging Face Sentiment App (`07-hf-sentiment`)
+
+```bash
+cd 07-hf-sentiment
+uv sync
+uv run gradio app.py
+# Open http://127.0.0.1:7860 in your browser
 ```
 
 ---

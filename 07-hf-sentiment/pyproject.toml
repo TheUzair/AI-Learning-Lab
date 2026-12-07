@@ -1,0 +1,21 @@
+[project]
+name = "hf-sentiment"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "TheUzair", email = "ujertheunique@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "gradio>=6.33.0",
+    "torch>=2.15.0",
+    "transformers>=5.26.0",
+]
+
+[project.scripts]
+hf-sentiment = "hf_sentiment:main"
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
