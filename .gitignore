@@ -27,3 +27,5 @@ Thumbs.db
 
 01-cli-chatbot/data/chat_history.json
 02-web-chatbot/src/web_chatbot/data/chat_history.json
+08-devops-chatbot/src/web_chatbot/data/chat_history.json
+08-devops-chatbot/nginx/certs/
