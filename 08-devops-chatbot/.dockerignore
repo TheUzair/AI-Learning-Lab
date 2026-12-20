@@ -1,0 +1,16 @@
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+tests
+.env
+.env.*
+!.env.example
+.git
+frontend
+nginx
+docker-compose.yml
+render.yaml
+DEPLOYMENT.md
+README.md
+src/web_chatbot/data

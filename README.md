@@ -16,6 +16,7 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 | **05** | [**Micrograd**](05-micrograd/)                           | Building an autograd engine and neural network framework from scratch                      | Pure Python, Math, Backpropagation, PyTorch, Graphviz    | **Complete** |
 | **06** | [**Makemore**](06-makemore/)                             | Character-level bigram language model (count-based & differentiable neural network)        | PyTorch, Neural Networks, Matplotlib, NumPy              | **Complete** |
 | **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Sentiment analyzer with DistilBERT (local PyTorch + Gradio app & live `Transformers.js` HF Space) | Transformers, Gradio, PyTorch, Transformers.js, HF Spaces, UV | **Complete** |
+| **08** | [**DevOps Chatbot**](08-devops-chatbot/)                 | Production-shaped Web Chatbot with Docker, Nginx, HTTPS, JSON logging, tests & CI                 | Docker, Compose, Nginx, GitHub Actions, FastAPI, Next.js, Ruff, Pytest | **Complete** |
 
 ---
 
@@ -91,6 +92,14 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 - **Gradio UI & HF Modality Reference (`pipelines.py`)**: Wrapped the inference function in `gr.Interface` (`gr.Textbox` $\to$ `gr.JSON`) with single-line and multi-line batch examples, and documented Transformer families and HF `pipeline()` modalities in `pipelines.py`.
 - **Live Hugging Face Space (`hf-space/`)**: Deployed [`TheUzair9/Sentiment-Analyzer`](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer) (`sdk: static`) running `Xenova/distilbert-base-uncased-finetuned-sst-2-english` directly in the browser with `@huggingface/transformers@4` (ONNX), supporting single and multi-line batch analysis with zero server cost.
 
+### 08 · DevOps Chatbot (Docker, Nginx, HTTPS, Structured Logging & CI)
+
+- **Containerization (`Dockerfile`s & `docker-compose.yml`)**: Upgraded Project 02 with a non-root FastAPI + `uv` image (`HEALTHCHECK` against `/health`), a multi-stage Next.js 16 `standalone` image (`pnpm`), and a 3-service Compose stack (`backend`, `frontend`, `nginx`) with health-gated startup and a persistent `chat_data` volume.
+- **Nginx Reverse Proxy & Local HTTPS**: Single same-origin entry point routing `/` → Next.js (`:3000`) and `/api/` → FastAPI (`:8000`) with HTTP → HTTPS `301` redirect, TLS 1.2/1.3 (`mkcert` locally), security headers, `server_tokens off`, and `10r/m` rate limiting on `/api/chat`.
+- **Structured JSON Logging & Tracing (`logging_config.py`, `main.py`)**: Replaced plain-text access logs with a zero-dependency JSON formatter capturing `timestamp`, `level`, `logger`, `request_id`, `method`, `path`, `status_code`, and `duration_ms`, paired with `X-Request-ID` propagation and lazy `GROQ_API_KEY` initialization.
+- **Automated Testing & GitHub Actions CI**: Added mocked `pytest` endpoint tests (`tests/test_api.py`) and a path-filtered workflow (`.github/workflows/devops-chatbot-ci.yml`) running `ruff`, `pytest`, `eslint`, `next build`, and Docker Buildx validation on both images.
+- **Cloud-Ready Blueprint (`render.yaml`)**: Updated Render config to `runtime: docker` with `healthCheckPath: /health` and monorepo build filters for production HTTPS deployment.
+
 ---
 
 ## 🛠️ Repository Tech Stack
@@ -99,6 +108,7 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 - **Data Science & ML**: PyTorch, Hugging Face `transformers`, Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Graphviz, Jupyter / IPyKernel
 - **Frameworks & Libraries**: FastAPI, Gradio, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
 - **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine), Hugging Face Hub / Spaces, `Transformers.js` (ONNX)
+- **DevOps & Testing**: Docker, Docker Compose, Nginx, `mkcert` (TLS/HTTPS), GitHub Actions, Ruff, Pytest
 - **Package & Project Managers**: `uv` (Python), `pnpm` (Node.js)
 - **Styling & Markdown**: Tailwind CSS, PostCSS, `react-markdown`, `remark-gfm`
 - **Version Control & CI/CD**: Git, GitHub
@@ -172,6 +182,17 @@ cd 07-hf-sentiment
 uv sync
 uv run gradio app.py
 # Open http://127.0.0.1:7860 in your browser
+```
+
+### Running the DevOps Chatbot Stack (`08-devops-chatbot`)
+
+```bash
+cd 08-devops-chatbot
+cp .env.example .env # Add your GROQ_API_KEY
+mkdir -p nginx/certs
+mkcert -cert-file nginx/certs/localhost.pem -key-file nginx/certs/localhost-key.pem localhost 127.0.0.1
+docker compose up --build -d
+# Open https://localhost in your browser
 ```
 
 ---

@@ -1,0 +1,37 @@
+# ==============================================================================
+# Render Blueprint Specification (render.yaml)
+# Docs: https://render.com/docs/blueprint-spec
+# ==============================================================================
+
+services:
+  - type: web
+    name: web-chatbot-api
+    runtime: docker
+    region: singapore
+    rootDir: 08-devops-chatbot
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    autoDeploy: true
+
+    buildFilter:
+      paths:
+        - 08-devops-chatbot/src/**
+        - 08-devops-chatbot/Dockerfile
+        - 08-devops-chatbot/pyproject.toml
+        - 08-devops-chatbot/uv.lock
+        - 08-devops-chatbot/render.yaml
+      ignoredPaths:
+        - 08-devops-chatbot/frontend/**
+        - 08-devops-chatbot/nginx/**
+        - 08-devops-chatbot/tests/**
+        - 08-devops-chatbot/README.md
+        - 08-devops-chatbot/DEPLOYMENT.md
+
+    envVars:
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

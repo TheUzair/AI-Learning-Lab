@@ -1,0 +1,103 @@
+name: DevOps Chatbot CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "08-devops-chatbot/**"
+      - ".github/workflows/devops-chatbot-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "08-devops-chatbot/**"
+      - ".github/workflows/devops-chatbot-ci.yml"
+
+jobs:
+  backend-ci:
+    name: Backend Lint & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 08-devops-chatbot
+    env:
+      GROQ_API_KEY: dummy-ci-key
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: 08-devops-chatbot/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint with Ruff
+        run: uv run ruff check src tests
+
+      - name: Run pytest
+        run: uv run pytest -v
+
+  frontend-ci:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 08-devops-chatbot/frontend
+    env:
+      NEXT_PUBLIC_API_URL: /api
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: 08-devops-chatbot/frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint with ESLint
+        run: pnpm lint
+
+      - name: Build Next.js
+        run: pnpm build
+
+  docker-build:
+    name: Docker Build Check
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: 08-devops-chatbot
+          file: 08-devops-chatbot/Dockerfile
+          push: false
+          load: false
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: 08-devops-chatbot/frontend
+          file: 08-devops-chatbot/frontend/Dockerfile
+          build-args: |
+            NEXT_PUBLIC_API_URL=/api
+          push: false
+          load: false
