@@ -1,21 +1,8 @@
----
-title: Sentiment Analyzer
-emoji: 🐠
-colorFrom: green
-colorTo: blue
-sdk: gradio
-sdk_version: 6.33.0
-python_version: "3.11"
-app_file: app.py
-pinned: false
-license: mit
----
-
 # Project 7: Hugging Face Sentiment Analyzer (Gradio + HF Spaces)
 
-> A Gradio sentiment analysis web app powered by Hugging Face `transformers` (`distilbert/distilbert-base-uncased-finetuned-sst-2-english`) and PyTorch, demonstrating tokenization, multi-sentence batching, padding, truncation, raw logits, and softmax inference — deployed live to Hugging Face Spaces.
+> A sentiment analysis app powered by Hugging Face DistilBERT (`distilbert-base-uncased-finetuned-sst-2-english`) — built both locally in **Python (`transformers` + PyTorch + Gradio)** and deployed live to **Hugging Face Spaces** as a zero-cost in-browser **`Transformers.js` (ONNX)** static Space.
 
-Live Space: **[TheUzair9/Sentiment-Analyzer](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer)**
+- Live Space: **[TheUzair9/Sentiment-Analyzer](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer)** (`https://theuzair9-sentiment-analyzer.static.hf.space`)
 
 ---
 
@@ -23,7 +10,8 @@ Live Space: **[TheUzair9/Sentiment-Analyzer](https://huggingface.co/spaces/TheUz
 
 In Project 06 (`06-makemore`), we built character-level tokenization, logits, and Softmax from scratch in PyTorch. In Project 07 (`07-hf-sentiment`), we bridge into the **Hugging Face ecosystem** using pretrained Transformer models and ship a public interactive demo.
 
-Rather than relying purely on `pipeline()` as a black box, [`app.py`](app.py) explicitly implements the full inference flow with `AutoTokenizer` and `AutoModelForSequenceClassification` so single-sentence inputs and multi-sentence (newline-separated) batches are processed in a single forward pass.
+1. **Local Python + Gradio App ([`app.py`](app.py))**: Explicitly implements the full inference flow behind `pipeline()` using `AutoTokenizer` and `AutoModelForSequenceClassification` so single-sentence inputs and multi-sentence (newline-separated) batches run in a single forward pass.
+2. **Live HF Static Space ([`hf-space/`](hf-space/))**: Because Hugging Face now requires PRO or paid credits for `cpu-basic` containers and Inference Providers on new free accounts, [`hf-space/index.html`](hf-space/index.html) runs `Xenova/distilbert-base-uncased-finetuned-sst-2-english` directly in the visitor's browser via `@huggingface/transformers` (`Transformers.js` + ONNX) on a free `sdk: static` Space.
 
 ---
 
@@ -49,10 +37,13 @@ flowchart LR
 
 | File | Purpose |
 | :--- | :--- |
-| [`app.py`](app.py) | Main Gradio sentiment analysis application (batch tokenization, DistilBERT inference, `gr.Interface`) |
-| [`requirements.txt`](requirements.txt) | Runtime dependencies (`transformers`, `torch`, `gradio`) for Hugging Face Spaces |
-| [`pyproject.toml`](pyproject.toml) | `uv` project configuration (`Python >= 3.11`) |
+| [`app.py`](app.py) | Local Gradio sentiment analysis app (`AutoTokenizer`, batching, PyTorch inference, `gr.Interface`) |
+| [`hf-space/index.html`](hf-space/index.html) | Live HF Static Space UI running `Transformers.js` (`@huggingface/transformers@4`) in-browser |
+| [`hf-space/style.css`](hf-space/style.css) | Styling for the HF Static Space |
+| [`hf-space/README.md`](hf-space/README.md) | Hugging Face Space metadata (`sdk: static`) |
 | [`pipelines.py`](pipelines.py) | Commented reference notes covering Transformer families and Hugging Face `pipeline()` modalities |
+| [`pyproject.toml`](pyproject.toml) | `uv` project configuration (`Python >= 3.11`) |
+| [`requirements.txt`](requirements.txt) | Python dependencies (`transformers`, `torch`, `gradio==6.33.0`) |
 
 ---
 
@@ -61,13 +52,19 @@ flowchart LR
 ### Prerequisites
 - [`uv`](https://docs.astral.sh/uv/) and Python 3.11+
 
-### Run locally
+### Run the Python + Gradio app locally
 ```bash
 cd 07-hf-sentiment
 uv sync
 uv run gradio app.py
 ```
 Open `http://127.0.0.1:7860` in your browser. (`uv run gradio app.py` watches `app.py` for hot reload.)
+
+### Deploy / update the live HF Static Space
+```bash
+cd 07-hf-sentiment
+hf upload TheUzair9/Sentiment-Analyzer hf-space . --type space
+```
 
 ---
 
@@ -77,5 +74,4 @@ Open `http://127.0.0.1:7860` in your browser. (`uv run gradio app.py` watches `a
 - [x] **HF `pipeline()` & Modality Exploration** (`pipelines.py` reference notes)
 - [x] **End-to-End Inference Pipeline (`app.py`)** (`AutoTokenizer`, batching, `padding=True`, `truncation=True`, `torch.no_grad()`, `torch.softmax`)
 - [x] **Gradio Web Interface** (`gr.Textbox` input, `gr.JSON` batch & confidence output, single & multi-line examples)
-- [x] **Uploaded to Hugging Face Spaces** ([`TheUzair9/Sentiment-Analyzer`](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer) — `sdk: gradio`, `cpu-basic` requested)
-- [ ] **Space Runtime Live** _(Paused by Hugging Face account quota: `cpu-basic limit=0` — awaiting quota unlock + restart)_
+- [x] **Live Deployment on Hugging Face Spaces** ([`TheUzair9/Sentiment-Analyzer`](https://huggingface.co/spaces/TheUzair9/Sentiment-Analyzer) running `sdk: static` + `Transformers.js` ONNX in-browser)

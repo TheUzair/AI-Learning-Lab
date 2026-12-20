@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentiment Analyzer — DistilBERT (Transformers.js)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <span class="badge">In-Browser Inference · Transformers.js (ONNX)</span>
+        <h1>Sentiment Analyzer</h1>
+        <p class="subtitle">
+          Classifies single sentences or multi-line batches with
+          <code>Xenova/distilbert-base-uncased-finetuned-sst-2-english</code> directly in your browser.
+        </p>
+      </header>
+
+      <section class="card">
+        <label for="text-input">Input Text (1 sentence per line for batching)</label>
+        <textarea
+          id="text-input"
+          placeholder="Enter one sentence, or multiple sentences (one per line)..."
+        >I've been waiting for a HuggingFace course my whole life.</textarea>
+
+        <div class="actions">
+          <button id="analyze-btn" class="primary" type="button">Analyze Sentiment</button>
+          <button id="example-single" class="secondary" type="button">Single Example</button>
+          <button id="example-batch" class="secondary" type="button">Multi-Sentence Batch</button>
+        </div>
+
+        <div id="status-text" class="status-row">
+          Model loads once on first run and stays cached in your browser.
+        </div>
+        <div id="progress-track" class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <section id="results-card" class="card" hidden>
+        <div class="results-header">
+          <strong>Predictions</strong>
+          <span id="batch-meta"></span>
+        </div>
+        <div id="results-list"></div>
+      </section>
+
+      <footer>
+        Built for Project 07 in
+        <a href="https://github.com/TheUzair/AI-Learning-Lab/tree/main/07-hf-sentiment" target="_blank" rel="noreferrer">
+          AI Learning Lab
+        </a>
+      </footer>
+    </main>
+
+    <script type="module">
+      import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
+
+      const MODEL_ID = "Xenova/distilbert-base-uncased-finetuned-sst-2-english";
+
+      const textInput = document.getElementById("text-input");
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const exampleSingleBtn = document.getElementById("example-single");
+      const exampleBatchBtn = document.getElementById("example-batch");
+      const statusText = document.getElementById("status-text");
+      const progressTrack = document.getElementById("progress-track");
+      const progressFill = document.getElementById("progress-fill");
+      const resultsCard = document.getElementById("results-card");
+      const resultsList = document.getElementById("results-list");
+      const batchMeta = document.getElementById("batch-meta");
+
+      let classifierPromise = null;
+
+      function getClassifier() {
+        if (!classifierPromise) {
+          progressTrack.style.display = "block";
+          statusText.textContent = "Downloading & initializing DistilBERT ONNX model...";
+
+          classifierPromise = pipeline("sentiment-analysis", MODEL_ID, {
+            progress_callback: (info) => {
+              if (info.status === "progress" && typeof info.progress === "number") {
+                progressFill.style.width = `${Math.round(info.progress)}%`;
+                statusText.textContent = `Loading ${info.file}: ${Math.round(info.progress)}%`;
+              } else if (info.status === "ready") {
+                progressFill.style.width = "100%";
+              }
+            },
+          });
+        }
+        return classifierPromise;
+      }
+
+      function renderResults(sentences, rawOutputs, elapsedMs) {
+        // Transformers.js returns [{label, score}, ...] for 1 item or [[...], ...] for batches
+        const normalized = Array.isArray(rawOutputs[0]) ? rawOutputs : [rawOutputs];
+
+        resultsList.innerHTML = "";
+        sentences.forEach((sentence, idx) => {
+          const scores = normalized[idx] ?? [];
+          const sorted = [...scores].sort((a, b) => b.score - a.score);
+          const top = sorted[0] || { label: "UNKNOWN", score: 0 };
+          const isPos = top.label === "POSITIVE";
+
+          const item = document.createElement("div");
+          item.className = "result-item";
+
+          const topRow = document.createElement("div");
+          topRow.className = "result-top";
+
+          const p = document.createElement("p");
+          p.className = "sentence-text";
+          p.textContent = sentence;
+
+          const pill = document.createElement("span");
+          pill.className = `pill ${isPos ? "pos" : "neg"}`;
+          pill.textContent = `${top.label} ${(top.score * 100).toFixed(1)}%`;
+
+          topRow.append(p, pill);
+          item.appendChild(topRow);
+
+          sorted.forEach((entry) => {
+            const row = document.createElement("div");
+            row.className = "score-row";
+
+            const labelEl = document.createElement("span");
+            labelEl.textContent = entry.label;
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const fill = document.createElement("div");
+            fill.className = `bar-fill ${entry.label === "POSITIVE" ? "pos" : "neg"}`;
+            fill.style.width = `${(entry.score * 100).toFixed(2)}%`;
+            track.appendChild(fill);
+
+            const pctEl = document.createElement("span");
+            pctEl.textContent = `${(entry.score * 100).toFixed(1)}%`;
+
+            row.append(labelEl, track, pctEl);
+            item.appendChild(row);
+          });
+
+          resultsList.appendChild(item);
+        });
+
+        batchMeta.textContent = `Batch size: ${sentences.length} · ${elapsedMs} ms`;
+        resultsCard.hidden = false;
+      }
+
+      async function runAnalysis() {
+        const sentences = textInput.value
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        if (sentences.length === 0) {
+          statusText.textContent = "Enter at least one sentence to analyze.";
+          resultsCard.hidden = true;
+          return;
+        }
+
+        analyzeBtn.disabled = true;
+        try {
+          const classifier = await getClassifier();
+          progressTrack.style.display = "none";
+          statusText.textContent = "Running inference in browser...";
+
+          const t0 = performance.now();
+          const outputs = await classifier(sentences, { top_k: 2 });
+          const elapsedMs = Math.round(performance.now() - t0);
+
+          renderResults(sentences, outputs, elapsedMs);
+          statusText.textContent = "Done (model cached in browser).";
+        } catch (err) {
+          console.error(err);
+          classifierPromise = null;
+          progressTrack.style.display = "none";
+          statusText.textContent = `Error: ${err?.message || err}`;
+        } finally {
+          analyzeBtn.disabled = false;
+        }
+      }
+
+      analyzeBtn.addEventListener("click", runAnalysis);
+      exampleSingleBtn.addEventListener("click", () => {
+        textInput.value = "I've been waiting for a HuggingFace course my whole life.";
+        runAnalysis();
+      });
+      exampleBatchBtn.addEventListener("click", () => {
+        textInput.value = [
+          "I've been waiting for a HuggingFace course my whole life.",
+          "The deployment failed three times and the logs are unhelpful.",
+          "Ok.",
+        ].join("\n");
+        runAnalysis();
+      });
+    </script>
+  </body>
+</html>
