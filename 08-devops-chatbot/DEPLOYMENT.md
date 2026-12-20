@@ -1,8 +1,8 @@
 # 🚀 Deployment Guide: Dockerized FastAPI on Render & Next.js on Vercel
 
 This guide covers deploying **`08-devops-chatbot`**:
-- **Backend**: FastAPI container (`Dockerfile`, non-root `appuser`, `uv`, JSON structured logs, `/health`) on **Render**
-- **Frontend**: Next.js 16 on **Vercel**
+- **Backend**: FastAPI container (`Dockerfile`, non-root `appuser`, `uv`, JSON structured logs, `/health`) on **Render** — Live: [`https://web-chatbot-api-rgdu.onrender.com`](https://web-chatbot-api-rgdu.onrender.com)
+- **Frontend**: Next.js 16 on **Vercel** — Live: [`https://ai-learning-lab-delta.vercel.app`](https://ai-learning-lab-delta.vercel.app/)
 - **Local stack**: Full `docker-compose.yml` + Nginx reverse proxy + `mkcert` HTTPS (see [`README.md`](README.md))
 
 ---
@@ -50,8 +50,8 @@ This guide covers deploying **`08-devops-chatbot`**:
 
 ### Verify Render Deployment
 
-1. Open `https://<your-service>.onrender.com/health` → `{"status":"ok"}`.
-2. Open `https://<your-service>.onrender.com/docs` → interactive Swagger UI.
+1. Open [`https://web-chatbot-api-rgdu.onrender.com/health`](https://web-chatbot-api-rgdu.onrender.com/health) → `{"status":"ok"}`.
+2. Open [`https://web-chatbot-api-rgdu.onrender.com/docs`](https://web-chatbot-api-rgdu.onrender.com/docs) → interactive Swagger UI.
 3. Open **Logs** in Render → confirm structured JSON lines containing `timestamp`, `level`, `request_id`, `method`, `path`, `status_code`, and `duration_ms`.
 
 > **Note on persistent memory:** Render Free tier uses an ephemeral filesystem — `chat_history.json` resets on redeploys/restarts. Production persistence requires a managed database or persistent disk.
@@ -63,9 +63,9 @@ This guide covers deploying **`08-devops-chatbot`**:
 1. Go to your [Vercel Dashboard](https://vercel.com/dashboard) → select your existing chatbot project (or **Add New... → Project** → `TheUzair/AI-Learning-Lab`).
 2. **Settings → General → Root Directory**: set to **`08-devops-chatbot/frontend`**.
 3. **Settings → Environment Variables**:
-   - `NEXT_PUBLIC_API_URL` = `https://<your-service>.onrender.com` *(no trailing slash, and **no** `/api` — Vercel talks directly to Render, not through your local Nginx proxy).*
+   - `NEXT_PUBLIC_API_URL` = `https://web-chatbot-api-rgdu.onrender.com` *(no trailing slash, and **no** `/api` — Vercel talks directly to Render, not through your local Nginx proxy).*
 4. Trigger a **Redeploy** (`NEXT_PUBLIC_*` variables are baked in at build time).
-5. Open your `*.vercel.app` URL and verify the green **FastAPI Online** badge and chat responses.
+5. Open [`https://ai-learning-lab-delta.vercel.app/`](https://ai-learning-lab-delta.vercel.app/) and verify the green **FastAPI Online** badge and chat responses.
 
 ---
 
