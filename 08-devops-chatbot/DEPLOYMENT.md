@@ -1,139 +1,92 @@
-# 🚀 Deployment Guide: FastAPI on Render & Next.js on Vercel
+# 🚀 Deployment Guide: Dockerized FastAPI on Render & Next.js on Vercel
 
-This guide provides step-by-step instructions to deploy the **FastAPI backend on Render** and the **Next.js frontend on Vercel**, complete with seamless cross-origin communication (CORS).
+This guide covers deploying **`08-devops-chatbot`**:
+- **Backend**: FastAPI container (`Dockerfile`, non-root `appuser`, `uv`, JSON structured logs, `/health`) on **Render**
+- **Frontend**: Next.js 16 on **Vercel**
+- **Local stack**: Full `docker-compose.yml` + Nginx reverse proxy + `mkcert` HTTPS (see [`README.md`](README.md))
 
 ---
 
-## 📋 Overview & Prerequisites
+## 📋 Prerequisites
 
-### Architecture
-- **Backend**: FastAPI running on Render (`https://<your-service>.onrender.com`)
-- **Frontend**: Next.js 16 running on Vercel (`https://<your-app>.vercel.app`)
-- **CORS**: Configured in FastAPI to automatically allow all `*.vercel.app` domains, localhost, and custom domains via the `FRONTEND_URL` environment variable.
-
-### Prerequisites
-1. A [GitHub](https://github.com/) account with this repository pushed (`TheUzair/AI-Learning-Lab`).
+1. Repository pushed to GitHub (`TheUzair/AI-Learning-Lab`) with `08-devops-chatbot/` merged to `main`.
 2. A free [Render](https://render.com/) account.
 3. A free [Vercel](https://vercel.com/) account.
 4. Your [Groq Cloud API Key](https://console.groq.com/keys).
 
 ---
 
-## Part 1: Deploy FastAPI Backend on Render
+## Part 1: Deploy FastAPI Backend (Docker) on Render
 
-### Step 1: Create a New Web Service
-1. Go to your [Render Dashboard](https://dashboard.render.com/).
-2. Click **New +** → **Web Service**.
-3. Choose **Build and deploy from a Git repository**.
-4. Connect and select your repository: `TheUzair/AI-Learning-Lab`.
+### Option A: Switch an Existing Render Service (`web-chatbot-api`)
 
-### Step 2: Configure Service Settings
-In the setup screen, fill in the following fields:
+1. Open your [Render Dashboard](https://dashboard.render.com/) → select **`web-chatbot-api`** → **Settings**.
+2. First check **Source** → **Edit** to see if your workspace allows changing **Runtime / Language** from `Python 3` to **`Docker`** (with Dockerfile path `./Dockerfile`).
+3. Set **Root Directory** to `08-devops-chatbot` and **Health Check Path** to `/health`.
+4. Confirm **Environment Variables** include:
+   - `GROQ_API_KEY` = `gsk_...` *(secret)*
+   - `GROQ_MODEL` = `openai/gpt-oss-120b`
+   - `FRONTEND_URL` = *(optional, for custom domains outside `*.vercel.app`)*
+   - You can remove `PYTHON_VERSION` (Python `3.11-slim` is now pinned in `Dockerfile`).
+5. **Save & Deploy**.
+
+> **Can't edit Runtime in Settings?**
+> Render's UI doesn't always expose a Runtime dropdown on existing services not managed by a Blueprint. Either:
+> - **Sync via Blueprint**: Connect [`render.yaml`](render.yaml) (which specifies `runtime: docker`, `rootDir: 08-devops-chatbot`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /health`), **or**
+> - **Create a new Web Service** with **Runtime: `Docker`** from the start, copy over the env vars, verify it works, and delete the old service (you'll get a new `*.onrender.com` URL — update `NEXT_PUBLIC_API_URL` on Vercel if you do this).
+
+### Option B: Create a New Docker Web Service
 
 | Field | Value | Notes |
 | :--- | :--- | :--- |
-| **Name** | `web-chatbot-api` | Or any unique name you prefer |
-| **Region** | Choose closest to you (e.g. *Frankfurt / Oregon / Singapore*) | |
-| **Branch** | `main` | |
-| **Root Directory** | `02-web-chatbot` | **Crucial:** Monorepo subfolder |
-| **Runtime** | `Python 3` | |
-| **Build Command** | `pip install -r requirements.txt` | |
-| **Start Command** | `uvicorn web_chatbot.main:app --host 0.0.0.0 --port $PORT` | |
+| **Name** | `web-chatbot-api` | Or any unique name |
+| **Region** | `Singapore` (or closest to you) | |
+| **Branch** | `main` | Ensure PR is merged to `main` first |
+| **Root Directory** | `08-devops-chatbot` | Monorepo subfolder |
+| **Language / Runtime** | **`Docker`** | Uses `./Dockerfile` automatically |
+| **Dockerfile Path** | `./Dockerfile` | Relative to Root Directory |
+| **Health Check Path** | `/health` | Returns `{"status":"ok"}` |
 | **Instance Type** | **Free** | |
 
-### Step 3: Add Environment Variables
-Scroll down to **Environment Variables** and add:
+### Verify Render Deployment
 
-| Key | Value | Description |
-| :--- | :--- | :--- |
-| `GROQ_API_KEY` | `gsk_...` | Your actual Groq Cloud API Key |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | High-intelligence model on Groq LPUs |
-| `PYTHON_VERSION` | `3.11.9` | Ensures Python 3.11 runtime |
-| `FRONTEND_URL` | *(Optional)* | Custom frontend domain if not on `*.vercel.app` |
+1. Open `https://<your-service>.onrender.com/health` → `{"status":"ok"}`.
+2. Open `https://<your-service>.onrender.com/docs` → interactive Swagger UI.
+3. Open **Logs** in Render → confirm structured JSON lines containing `timestamp`, `level`, `request_id`, `method`, `path`, `status_code`, and `duration_ms`.
 
-### Step 4: Deploy & Verify
-1. Click **Create Web Service**.
-2. Render will build and start your application.
-3. Once the deployment finishes, copy your Render service URL (e.g., `https://web-chatbot-api.onrender.com`).
-4. Test the health check in your browser:
-   - `https://web-chatbot-api.onrender.com/` → should return `{"status":"ok","message":"AI Chatbot API is operational"}`
-   - `https://web-chatbot-api.onrender.com/docs` → interactive Swagger UI.
+> **Note on persistent memory:** Render Free tier uses an ephemeral filesystem — `chat_history.json` resets on redeploys/restarts. Production persistence requires a managed database or persistent disk.
 
 ---
 
 ## Part 2: Deploy Next.js Frontend on Vercel
 
-### Step 1: Import Project into Vercel
-1. Go to your [Vercel Dashboard](https://vercel.com/dashboard).
-2. Click **Add New...** → **Project**.
-3. Import your GitHub repository: `TheUzair/AI-Learning-Lab`.
-
-### Step 2: Configure Project & Root Directory
-In the configuration screen:
-
-1. Click **Edit** next to **Root Directory**.
-2. Select **`02-web-chatbot/frontend`** and click **Continue**.
-3. **Framework Preset**: Vercel will automatically detect `Next.js`.
-4. Keep the default Build and Output Settings.
-
-### Step 3: Set Environment Variables
-Expand the **Environment Variables** section and add:
-
-| Key | Value | Description |
-| :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | `https://web-chatbot-api.onrender.com` | **Your Render service URL from Part 1** (without trailing slash) |
-
-### Step 4: Deploy & Test
-1. Click **Deploy**.
-2. Vercel will build and deploy the Next.js application in ~1 minute.
-3. Once complete, click your deployment URL (e.g., `https://ai-learning-lab-frontend.vercel.app`).
-4. You will see the **Nova AI** interface:
-   - Check the top navbar: the status badge should show **FastAPI Online** in green.
-   - The footer will display `FastAPI: web-chatbot-api.onrender.com`.
-   - Send a message to confirm real-time answers from Groq!
+1. Go to your [Vercel Dashboard](https://vercel.com/dashboard) → select your existing chatbot project (or **Add New... → Project** → `TheUzair/AI-Learning-Lab`).
+2. **Settings → General → Root Directory**: set to **`08-devops-chatbot/frontend`**.
+3. **Settings → Environment Variables**:
+   - `NEXT_PUBLIC_API_URL` = `https://<your-service>.onrender.com` *(no trailing slash, and **no** `/api` — Vercel talks directly to Render, not through your local Nginx proxy).*
+4. Trigger a **Redeploy** (`NEXT_PUBLIC_*` variables are baked in at build time).
+5. Open your `*.vercel.app` URL and verify the green **FastAPI Online** badge and chat responses.
 
 ---
 
-## Part 3: How CORS is Connected
+## Part 3: Dynamic CORS
 
-In [`02-web-chatbot/src/web_chatbot/main.py`](src/web_chatbot/main.py), CORS is configured dynamically:
+In [`08-devops-chatbot/src/web_chatbot/main.py`](src/web_chatbot/main.py), CORS dynamically allows:
+- `http://localhost:3000` and `http://127.0.0.1:3000`
+- All `https://*.vercel.app` deployments (`allow_origin_regex`)
+- Any comma-separated custom domains set via `FRONTEND_URL`
 
-```python
-frontend_env = os.getenv("FRONTEND_URL", "")
-frontend_urls = [url.strip().rstrip("/") for url in frontend_env.split(",") if url.strip()]
-
-origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-] + frontend_urls
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_origin_regex=r"https://.*\.vercel\.app",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
-
-### Why this works seamlessly:
-- **`allow_origin_regex=r"https://.*\.vercel\.app"`**: Automatically authorizes **all Vercel deployments** (production URLs, preview URLs, branch URLs) without requiring any manual origin changes.
-- **`FRONTEND_URL`**: Allows adding custom domains (e.g., `https://chat.yourdomain.com`).
-- **`origins`**: Preserves local development on `localhost:3000`.
+*(When running locally with `docker-compose.yml` + Nginx, `NEXT_PUBLIC_API_URL=/api` keeps frontend and backend on the same origin `https://localhost`, avoiding CORS completely.)*
 
 ---
 
 ## 🛠️ Troubleshooting
 
-### 1. Render Free Tier Cold Starts
-- On Render's Free tier, the service spins down after 15 minutes of inactivity.
-- The first request after sleep may take ~30–50 seconds while the container boots up. The frontend status badge will display `Connecting...` until the backend is active.
-
-### 2. CORS Error in Browser Console
-- If using a custom domain (not `*.vercel.app`), go to your Render Web Service settings → **Environment Variables** → add `FRONTEND_URL=https://your-custom-domain.com`.
-- Render will automatically redeploy with the new allowed origin.
-
-### 3. Vercel 404 on API requests
-- Ensure `NEXT_PUBLIC_API_URL` on Vercel is set to your Render URL starting with `https://` (e.g. `https://web-chatbot-api.onrender.com`).
-- Note: Environment variables prefixed with `NEXT_PUBLIC_` are baked in at build time; if you change the value on Vercel, click **Redeploy** to trigger a fresh build.
+1. **Render deploy fails right after changing Root Directory to `08-devops-chatbot`:**
+   Make sure the PR adding `08-devops-chatbot/` is **merged to `main`** before deploying from `main`.
+2. **Render cold starts (~30–50s):**
+   Free-tier services spin down after 15 minutes of inactivity; the frontend status badge shows `Connecting...` until the container wakes up.
+3. **Vercel 404 on API calls:**
+   Verify `NEXT_PUBLIC_API_URL` has no trailing `/` or `/api`, then click **Redeploy** on Vercel.
+4. **CORS errors on a custom domain:**
+   Add `FRONTEND_URL=https://your-custom-domain.com` in Render environment variables.
