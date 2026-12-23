@@ -14,10 +14,12 @@ from web_chatbot.logging_config import configure_logging
 configure_logging(os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("web_chatbot.api")
 
-app = FastAPI(title="Web Chatbot API")
+app = FastAPI(title="DevOps Chatbot API")
 
 frontend_env = os.getenv("FRONTEND_URL", "")
-frontend_urls = [url.strip().rstrip("/") for url in frontend_env.split(",") if url.strip()]
+frontend_urls = [
+    url.strip().rstrip("/") for url in frontend_env.split(",") if url.strip()
+]
 
 origins = [
     "http://localhost:3000",

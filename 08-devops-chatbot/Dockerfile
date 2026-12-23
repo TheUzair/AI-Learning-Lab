@@ -10,8 +10,8 @@ ENV PYTHONUNBUFFERED=1 \
 # 3. Working directory
 WORKDIR /app
 
-# 4. Install uv binary
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+# 4. Install uv binary (pinned for reproducible builds)
+COPY --from=ghcr.io/astral-sh/uv:0.12.0 /uv /uvx /bin/
 
 # 5. Copy dependency files first (Docker layer cache)
 COPY pyproject.toml uv.lock ./

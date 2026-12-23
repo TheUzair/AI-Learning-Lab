@@ -1,2 +1,2 @@
 def main() -> None:
-    print("Hello from 02-web-chatbot!")
+    print("Hello from 08-devops-chatbot!")

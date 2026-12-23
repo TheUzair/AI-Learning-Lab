@@ -37,6 +37,9 @@ jobs:
       - name: Lint with Ruff
         run: uv run ruff check src tests
 
+      - name: Check formatting with Ruff
+        run: uv run ruff format --check src tests
+
       - name: Run pytest
         run: uv run pytest -v
 
