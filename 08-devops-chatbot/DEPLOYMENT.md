@@ -2,7 +2,7 @@
 
 This guide covers deploying **`08-devops-chatbot`**:
 - **Backend**: FastAPI container (`Dockerfile`, non-root `appuser`, `uv`, JSON structured logs, `/health`) on **Render** — Live: [`https://web-chatbot-api-rgdu.onrender.com`](https://web-chatbot-api-rgdu.onrender.com)
-- **Frontend**: Next.js 16 on **Vercel** — Live: [`https://ai-learning-lab-delta.vercel.app`](https://ai-learning-lab-delta.vercel.app/)
+- **Frontend**: Next.js 16 on **Vercel** — Live: [`https://nova-ai-chatbot-delta.vercel.app`](https://nova-ai-chatbot-delta.vercel.app/)
 - **Local stack**: Full `docker-compose.yml` + Nginx reverse proxy + `mkcert` HTTPS (see [`README.md`](README.md))
 
 ---
@@ -65,7 +65,7 @@ This guide covers deploying **`08-devops-chatbot`**:
 3. **Settings → Environment Variables**:
    - `NEXT_PUBLIC_API_URL` = `https://web-chatbot-api-rgdu.onrender.com` *(no trailing slash, and **no** `/api` — Vercel talks directly to Render, not through your local Nginx proxy).*
 4. Trigger a **Redeploy** (`NEXT_PUBLIC_*` variables are baked in at build time).
-5. Open [`https://ai-learning-lab-delta.vercel.app/`](https://ai-learning-lab-delta.vercel.app/) and verify the green **FastAPI Online** badge and chat responses.
+5. Open [`https://nova-ai-chatbot-delta.vercel.app/`](https://nova-ai-chatbot-delta.vercel.app/) and verify the green **FastAPI Online** badge and chat responses.
 
 ---
 
