@@ -2,7 +2,7 @@
 
 Upload a PDF, index it into **Pinecone**, and ask grounded questions answered by **Groq** with inline page citations, isolated namespaces, a similarity score gate, and optional **LangSmith** tracing — wrapped in a **Streamlit** web UI.
 
-> **Live Demo:** _Add your Streamlit Community Cloud URL here after deploying._
+> **Live Demo:** [rag-pdf-aa.streamlit.app](https://rag-pdf-aa.streamlit.app/)
 
 ---
 
@@ -47,16 +47,16 @@ flowchart LR
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| Framework | LangChain (`langchain`, `langchain-core`, `langchain-text-splitters`) |
-| LLM | Groq Cloud (`langchain-groq`, e.g. `openai/gpt-oss-120b`) |
-| Embeddings | Pinecone Inference (`llama-text-embed-v2`, `1024` dim) |
-| Vector DB | Pinecone Serverless (`cosine`, AWS `us-east-1`, standard vector index) |
-| PDF Parser | `pypdf` (direct reader into LangChain `Document` objects) |
-| UI | Streamlit (`@st.dialog`, `@st.cache_resource`, `st.session_state`) |
-| Observability | LangSmith (optional) |
-| Packaging | `uv` (Python `3.12+`) + exported `requirements.txt` for cloud deploy |
+| Layer         | Technology                                                             |
+| :------------ | :--------------------------------------------------------------------- |
+| Framework     | LangChain (`langchain`, `langchain-core`, `langchain-text-splitters`)  |
+| LLM           | Groq Cloud (`langchain-groq`, e.g. `openai/gpt-oss-120b`)              |
+| Embeddings    | Pinecone Inference (`llama-text-embed-v2`, `1024` dim)                 |
+| Vector DB     | Pinecone Serverless (`cosine`, AWS `us-east-1`, standard vector index) |
+| PDF Parser    | `pypdf` (direct reader into LangChain `Document` objects)              |
+| UI            | Streamlit (`@st.dialog`, `@st.cache_resource`, `st.session_state`)     |
+| Observability | LangSmith (optional)                                                   |
+| Packaging     | `uv` (Python `3.12+`) + exported `requirements.txt` for cloud deploy   |
 
 ---
 
@@ -81,15 +81,15 @@ flowchart LR
 
 Copy `.env.example` to `.env` and fill in your keys:
 
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `GROQ_API_KEY` | Yes | Groq API key for LLM inference |
-| `GROQ_MODEL` | Yes | Groq model ID (e.g. `openai/gpt-oss-120b`) |
-| `PINECONE_API_KEY` | Yes | Pinecone API key |
-| `PINECONE_INDEX_NAME` | Yes | Standard serverless index name (e.g. `rag-pdf-qa`, `1024` dim, `cosine`) |
-| `LANGSMITH_TRACING` | No | Set to `true` to enable tracing |
-| `LANGSMITH_API_KEY` | No | LangSmith API key |
-| `LANGSMITH_ENDPOINT` | No | Required for non-default regions (e.g. `https://aws.api.smith.langchain.com` for AWS US, `https://eu.api.smith.langchain.com` for EU) |
+| Variable              | Required | Description                                                                                                                           |
+| :-------------------- | :------: | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `GROQ_API_KEY`        |   Yes    | Groq API key for LLM inference                                                                                                        |
+| `GROQ_MODEL`          |   Yes    | Groq model ID (e.g. `openai/gpt-oss-120b`)                                                                                            |
+| `PINECONE_API_KEY`    |   Yes    | Pinecone API key                                                                                                                      |
+| `PINECONE_INDEX_NAME` |   Yes    | Standard serverless index name (e.g. `rag-pdf-qa`, `1024` dim, `cosine`)                                                              |
+| `LANGSMITH_TRACING`   |    No    | Set to `true` to enable tracing                                                                                                       |
+| `LANGSMITH_API_KEY`   |    No    | LangSmith API key                                                                                                                     |
+| `LANGSMITH_ENDPOINT`  |    No    | Required for non-default regions (e.g. `https://aws.api.smith.langchain.com` for AWS US, `https://eu.api.smith.langchain.com` for EU) |
 
 > **Important:** Create a **standard vector index** (via `pc.create_index(...)` in `ingest.py`), not Pinecone's UI "Document Schema" / integrated-inference wizard, which rejects `PineconeVectorStore` writes.
 
