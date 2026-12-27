@@ -17,6 +17,7 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 | **06** | [**Makemore**](06-makemore/)                             | Character-level bigram language model (count-based & differentiable neural network)        | PyTorch, Neural Networks, Matplotlib, NumPy              | **Complete** |
 | **07** | [**Hugging Face Sentiment**](07-hf-sentiment/)           | Sentiment analyzer with DistilBERT (local PyTorch + Gradio app & live `Transformers.js` HF Space) | Transformers, Gradio, PyTorch, Transformers.js, HF Spaces, UV | **Complete** |
 | **08** | [**DevOps Chatbot**](08-devops-chatbot/)                 | Production-shaped Web Chatbot with Docker, Nginx, HTTPS, JSON logging, tests & CI                 | Docker, Compose, Nginx, GitHub Actions, FastAPI, Next.js, Ruff, Pytest | **Complete** |
+| **09** | [**RAG PDF Q&A**](09-rag-pdf-qa/)                       | Upload PDFs, index into Pinecone namespaces, and ask grounded questions via Groq & Streamlit      | LangChain, Pinecone, Groq, Streamlit, `pypdf`, LangSmith, UV | **Complete** |
 
 ---
 
@@ -100,14 +101,22 @@ A structured, hands-on journey toward AI Engineering — progressing from core P
 - **Automated Testing & GitHub Actions CI**: Added mocked `pytest` endpoint tests (`tests/test_api.py`) and a path-filtered workflow (`.github/workflows/devops-chatbot-ci.yml`) running `ruff`, `pytest`, `eslint`, `next build`, and Docker Buildx validation on both images.
 - **Cloud-Ready Blueprint (`render.yaml`)**: Updated Render config to `runtime: docker` with `healthCheckPath: /health` and monorepo build filters for production HTTPS deployment.
 
+### 09 · RAG PDF Q&A (LangChain + Pinecone + Groq + Streamlit)
+
+- **Ingestion & Chunking Pipeline (`ingest.py`)**: Extracts non-empty PDF pages directly with `pypdf` (skipping the sunset `langchain-community` wrapper), splits into overlapping chunks (`1000` chars / `200` overlap), embeds via Pinecone Inference (`llama-text-embed-v2`, `1024` dim), and upserts into a standard serverless Pinecone index with dimension/metric validation.
+- **Namespace Isolation & Deterministic IDs**: Isolates each uploaded PDF in its own Pinecone namespace with deterministic chunk IDs (`{namespace}-chunk-{i}`), preventing cross-document leakage and making re-ingestion idempotent.
+- **Grounded Retrieval & Similarity Score Gate (`query.py`)**: Performs cosine similarity search with scores, skips calling Groq when the top chunk falls below `min_score` (`0.20`), and enforces `[Page X]` citations with zero-hallucination fallback messaging.
+- **Interactive Streamlit App (`app.py`)**: Sidebar PDF upload/indexing, namespace switcher with chunk counts, live `Top-K` and `Min similarity score` sliders, per-namespace chat history, expandable source snippets, and a `@st.dialog` delete confirmation modal.
+- **Observability (Optional LangSmith)**: Verified end-to-end prompt/token/latency tracing on the AWS US region endpoint (`https://aws.api.smith.langchain.com`).
+
 ---
 
 ## 🛠️ Repository Tech Stack
 
 - **Languages**: Python 3.11+, TypeScript, JavaScript
 - **Data Science & ML**: PyTorch, Hugging Face `transformers`, Scikit-Learn, Pandas, NumPy, Matplotlib, Seaborn, Joblib, Graphviz, Jupyter / IPyKernel
-- **Frameworks & Libraries**: FastAPI, Gradio, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
-- **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine), Hugging Face Hub / Spaces, `Transformers.js` (ONNX)
+- **Frameworks & Libraries**: FastAPI, Gradio, Streamlit, LangChain, Next.js 16, React 19, Tailwind CSS v4, Pydantic v2
+- **AI / LLM Providers**: Groq Cloud API (LPU Inference Engine), Pinecone (Vector DB & Inference), LangSmith, Hugging Face Hub / Spaces, `Transformers.js` (ONNX)
 - **DevOps & Testing**: Docker, Docker Compose, Nginx, `mkcert` (TLS/HTTPS), GitHub Actions, Ruff, Pytest
 - **Package & Project Managers**: `uv` (Python), `pnpm` (Node.js)
 - **Styling & Markdown**: Tailwind CSS, PostCSS, `react-markdown`, `remark-gfm`
@@ -193,6 +202,16 @@ mkdir -p nginx/certs
 mkcert -cert-file nginx/certs/localhost.pem -key-file nginx/certs/localhost-key.pem localhost 127.0.0.1
 docker compose up --build -d
 # Open https://localhost in your browser
+```
+
+### Running the RAG PDF Q&A App (`09-rag-pdf-qa`)
+
+```bash
+cd 09-rag-pdf-qa
+cp .env.example .env # Add GROQ_API_KEY, GROQ_MODEL, PINECONE_API_KEY, PINECONE_INDEX_NAME
+uv sync
+uv run streamlit run app.py
+# Upload a PDF in the sidebar, click "Index PDF", and ask questions
 ```
 
 ---

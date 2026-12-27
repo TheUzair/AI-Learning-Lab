@@ -29,3 +29,4 @@ Thumbs.db
 02-web-chatbot/src/web_chatbot/data/chat_history.json
 08-devops-chatbot/src/web_chatbot/data/chat_history.json
 08-devops-chatbot/nginx/certs/
+09-rag-pdf-qa/data/*.pdf
